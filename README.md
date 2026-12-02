@@ -14,6 +14,7 @@ Splunk or the MISP Project.
 - [GitHub releases and release notes](https://github.com/majidershadi/mispfuse/releases).
 - [MISPFuse 2.2.4 technical walkthrough](https://majidershadi.github.io/articles/mispfuse-2-2-4/).
 - [Fetching MISP intelligence in Splunk — development preview](https://majidershadi.github.io/articles/mispfuse-soc-preview/).
+- [Medium: Fetching MISP intelligence inside a Splunk investigation](https://medium.com/@majjid.khayatershadii/fetching-misp-intelligence-inside-a-splunk-investigation-3f6f0b7ee91a).
 - [Medium: I Built Two Splunk Apps. The Hardest Part Was Compatibility](https://medium.com/@majjid.khayatershadii/i-built-two-splunk-apps-the-hardest-part-was-compatibility-b95bc4ccf6ab).
 
 The SOC development preview brings the return trip into focus: fetching MISP
