@@ -8,6 +8,21 @@ same search can be reused without hard-coding MISP types in SPL.
 MISPFuse is an independent project. It is not affiliated with or endorsed by
 Splunk or the MISP Project.
 
+## Download and project reading
+
+- [Install the current public app from Splunkbase](https://splunkbase.splunk.com/app/9278).
+- [GitHub releases and release notes](https://github.com/majidershadi/mispfuse/releases).
+- [MISPFuse 2.2.4 technical walkthrough](https://majidershadi.github.io/articles/mispfuse-2-2-4/).
+- [Fetching MISP intelligence in Splunk — development preview](https://majidershadi.github.io/articles/mispfuse-soc-preview/).
+- [Medium: I Built Two Splunk Apps. The Hardest Part Was Compatibility](https://medium.com/@majjid.khayatershadii/i-built-two-splunk-apps-the-hardest-part-was-compatibility-b95bc4ccf6ab).
+
+The SOC development preview brings the return trip into focus: fetching MISP
+attributes and events, enriching investigation results, and inspecting snapshot
+freshness. These workflows are **not included in the public 2.2.4 package or this
+released-source checkout**. The preview walkthrough explains the lab-tested work
+and outstanding release gates; keep existing integrations until replacement
+workflows have passed side-by-side checks.
+
 ## What is included
 
 - A Configuration page for MISP accounts, proxy settings, and logging.
