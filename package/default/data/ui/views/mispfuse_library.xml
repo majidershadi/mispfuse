@@ -1,0 +1,9 @@
+<form version="1.1" theme="light">
+  <label>Intelligence library</label>
+  <description>Read the last complete account-scoped snapshot. Stale data remains visible for context, but should not be used as current detection input.</description>
+  <fieldset submitButton="true" autoRun="false"><input type="text" token="account"><label>MISP account</label></input></fieldset>
+  <search id="library"><query>| mispfuselibrary account=$account|s$</query><earliest>-24h</earliest><latest>now</latest></search>
+  <row><panel><title>Snapshot health</title><table><search base="library"><query>| where mispfuse_record_type="status" | eval refreshed_at=strftime(refreshed_at,"%Y-%m-%d %H:%M:%S %Z"), expires_at=strftime(expires_at,"%Y-%m-%d %H:%M:%S %Z") | table status reason refreshed_at expires_at | rename status AS Status reason AS Reason refreshed_at AS Refreshed expires_at AS Expires</query></search></table></panel></row>
+  <row><panel><title>Intelligence and provenance</title><table><search base="library"><query>| where mispfuse_record_type="data" | spath input=mispfuse_context path=data.type output=Type | spath input=mispfuse_context path=data.value output=Indicator | spath input=mispfuse_context path=data.Event.info output=Event | rename mispfuse_account AS Account mispfuse_freshness AS Freshness | table Account Freshness Type Indicator Event</query></search><option name="count">20</option></table></panel></row>
+  <row><panel><html><h2>Administrator setup required</h2><p>Provision a dedicated KV collection with account-specific role permissions, then configure it in <code>mispfuse_access.conf</code>. Refresh with <code>| mispfusecollect account=production</code>. The refresh command does not write to MISP. Incomplete refreshes do not replace the previous snapshot.</p><p>Investigate a locked collection before removing a writer lock. Refreshes are manual. Administrators must manage snapshot retention.</p></html></panel></row>
+</form>

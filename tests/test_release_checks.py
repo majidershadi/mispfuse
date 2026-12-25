@@ -16,6 +16,20 @@ spec.loader.exec_module(post_build)
 
 
 class ReleaseChecksTest(unittest.TestCase):
+    def test_fresh_policy_registers_but_grants_nothing(self):
+        policy = post_build._load(str(ROOT / "package/default/mispfuse_access.conf"))
+        self.assertEqual(policy.sections(), ["default"])
+        self.assertEqual(dict(policy["default"]), {
+            action + "_roles": "" for action in ("read", "collect", "contribute", "publish")})
+
+    def test_scheduled_worker_requires_importable_module_name(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "bin" / "mispfuse_push.py"
+            path.parent.mkdir()
+            for name in ("mispfuse_push_logic.py", "mispfuse_push_logic"):
+                path.write_text(f"import {name}\n{name}.process_event(self)\n", encoding="utf-8")
+                self.assertEqual(bool(post_build._check_alert_worker(temp)), name.endswith(".py"))
+
     def test_source_dependencies_are_exact_and_hash_locked(self):
         self.assertEqual(post_build._check_locked_dependencies(str(ROOT)), [])
 
@@ -32,7 +46,7 @@ class ReleaseChecksTest(unittest.TestCase):
         }
         self.assertNotIn("-r requirements-test.txt", lines)
         self.assertIn("splunk-add-on-ucc-framework==6.5.3", lines)
-        self.assertIn("splunk-appinspect==4.3.0", lines)
+        self.assertIn("splunk-appinspect==4.4.1", lines)
 
     def test_generated_ucc_build_number_is_accepted(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -41,7 +55,7 @@ class ReleaseChecksTest(unittest.TestCase):
             build = str(int(time.time()))
             (default / "app.conf").write_text(
                 "[launcher]\n"
-                "version = 2.2.4\n"
+                "version = 2.3.0\n"
                 "\n"
                 "[install]\n"
                 f"build = {build}\n"
@@ -65,7 +79,7 @@ class ReleaseChecksTest(unittest.TestCase):
             default.mkdir()
             (default / "app.conf").write_text(
                 "[launcher]\n"
-                "version = 2.2.4\n"
+                "version = 2.3.0\n"
                 "\n"
                 "[install]\n"
                 "build = release-2200\n"

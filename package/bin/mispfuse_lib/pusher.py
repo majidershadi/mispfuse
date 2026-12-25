@@ -58,8 +58,8 @@ def _group_by(records, field):
     return list(ordered.values())
 
 
-def _push_one(rows, template, client, options, logger):
-    """Build and submit one MISP event for a group of rows."""
+def build_event(rows, template, client, options, logger):
+    """Build an event without writing to MISP (taxonomy validation is read-only)."""
     event = {
         "info": _render(options.event_info or template.event_info, rows[0]),
         "distribution": _pick(options.distribution, template.distribution),
@@ -76,10 +76,6 @@ def _push_one(rows, template, client, options, logger):
     tags = options.tags if options.tags is not None else template.tags
     if tags:
         event["Tag"] = [{"name": tag} for tag in tags]
-
-    default_to_ids = (
-        options.to_ids if options.to_ids is not None else template.default_to_ids
-    )
 
     for row in rows:
         for mapping in template.mappings:
@@ -98,11 +94,8 @@ def _push_one(rows, template, client, options, logger):
                 attribute = {
                     "type": mapping.type,
                     "value": value,
-                    "to_ids": (
-                        mapping.to_ids
-                        if mapping.to_ids is not None
-                        else default_to_ids
-                    ),
+                    # Explicit command/alert overrides apply to every mapping.
+                    "to_ids": _pick(options.to_ids, _pick(mapping.to_ids, template.default_to_ids)),
                     "disable_correlation": bool(mapping.disable_correlation),
                 }
                 if mapping.category:
@@ -111,6 +104,12 @@ def _push_one(rows, template, client, options, logger):
                     attribute["comment"] = str(row[mapping.comment_field])
                 event["Attribute"].append(attribute)
 
+    return event
+
+
+def _push_one(rows, template, client, options, logger):
+    """Build and submit one MISP event for a group of rows."""
+    event = build_event(rows, template, client, options, logger)
     added = len(event["Attribute"])
     if added == 0:
         return Result(False, "no mappable attributes in this group; nothing sent")

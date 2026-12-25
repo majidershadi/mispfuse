@@ -1,4 +1,41 @@
-# MISPFuse 2.2.4 release validation
+# MISPFuse 2.3.0 release validation
+
+The installable archive is `mispfuse-2.3.0.tar.gz`, build 1798211341
+(1,657,486 bytes). SHA-256:
+`a626c10c0e235edba1f01f5d10e1704a10a6ca420a7aa6fd9af0e0e34941008f`.
+
+| Validation | Result |
+|---|---|
+| Unit tests | 133 passed on each of Python 3.7, 3.9 and 3.13 |
+| Online AppInspect 4.4.1, cloud | 130 successes, 10 warnings, no errors, failures or future failures |
+| Local AppInspect 4.4.1, cloud | 126 successes, 9 warnings, no errors, failures or future failures |
+| Local full precert | 129 successes, 10 warnings, no errors, failures or future failures |
+| Packaging | SLIM 1.2.8 accepted the app. All three online SLIM checks passed. |
+
+The online report's sorted content hash was reproduced from all 321 packaged
+files. The attached JSON is the local cloud-tagged report. Online scanning
+also flagged Moment.js 2.30.1 in a browser bundle. The
+[advisory](https://github.com/moment/moment/security/advisories/GHSA-4p3w-j4w9-5jqw)
+concerns server-side use. Track the upstream UI update, SDK migration and
+UCC-generated Mako template warning. AppInspect is not Splunk Cloud approval.
+
+Live checks used standalone Splunk Enterprise 10.4.1 on Linux and MISP
+2.5.50. They covered a fresh install, upgrade from 2.2.4 and rollback,
+account edits, non-admin permissions, live searches, enrichment, four
+outbound templates, direct and scheduled alerts, and a manual snapshot.
+Six multipage searches returned all 301 unique test indicators each.
+The enrichment check used 1,000 rows with two distinct inputs.
+
+**Upgrade precaution:** Removing local collection definitions during a
+clean-install drill left four lab collections empty. All 88 records were
+recovered from a verified backup and checked against the pre-test data.
+Keep definitions in place, back up KV Store separately, and use another
+instance for clean-install testing. See the [upgrade guide](docs/INVESTIGATION_230.md).
+
+Other live Splunk versions, clustered deployments, Windows Splunk and
+Splunk Cloud were not tested. Manual collection and contribution are previews.
+
+## Previous release: MISPFuse 2.2.4
 
 Last reviewed: 14 August 2026
 

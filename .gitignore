@@ -4,6 +4,8 @@ __pycache__/
 
 # Virtual environments
 .venv/
+.build-venv/
+artifacts/
 venv/
 
 # UCC/AppInspect build output

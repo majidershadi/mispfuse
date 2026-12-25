@@ -12,6 +12,8 @@ import sys
 from collections.abc import Callable
 
 REQUIRED_VERSIONS = {"3.9", "3.13"}
+REQUIRED_COMMANDS = ("mispfusepush", "mispfuseget", "mispfuseenrich",
+                     "mispfusecollect", "mispfuselibrary", "mispfusecontribute")
 LEGACY_PYTHON_VERSION = "python3"
 
 
@@ -314,7 +316,7 @@ def _check_locked_dependencies(source_root: str) -> list[str]:
 def _check_identity(source_root: str, out_dir: str) -> list[str]:
     expected_id = "mispfuse"
     expected_label = "MISPFuse"
-    expected_version = "2.2.4"
+    expected_version = "2.3.0"
     errors: list[str] = []
 
     app_conf = os.path.join(out_dir, "default", "app.conf")
@@ -324,7 +326,7 @@ def _check_identity(source_root: str, out_dir: str) -> list[str]:
     if parser.get("ui", "label", fallback="") != expected_label:
         errors.append("generated app.conf UI label is not MISPFuse")
     if parser.get("launcher", "version", fallback="") != expected_version:
-        errors.append("generated app.conf launcher version is not 2.2.4")
+        errors.append(f"generated app.conf launcher version is not {expected_version}")
     generated_build = parser.get("install", "build", fallback="").strip()
     if not generated_build.isdigit() or int(generated_build) <= 0:
         errors.append(
@@ -342,7 +344,7 @@ def _check_identity(source_root: str, out_dir: str) -> list[str]:
     if meta.get("displayName") != expected_label:
         errors.append("globalConfig displayName is not MISPFuse")
     if meta.get("version") != expected_version:
-        errors.append("globalConfig version is not 2.2.4")
+        errors.append(f"globalConfig version is not {expected_version}")
     if meta.get("checkForUpdates") is not True:
         errors.append("globalConfig does not enable Splunkbase update checks")
 
@@ -353,7 +355,7 @@ def _check_identity(source_root: str, out_dir: str) -> list[str]:
         manifest.get("info", {}).get("id", {}).get("version")
     )
     if manifest_version != expected_version:
-        errors.append("app.manifest version is not 2.2.4")
+        errors.append(f"app.manifest version is not {expected_version}")
     enterprise = (
         manifest.get("platformRequirements", {})
         .get("splunk", {})
@@ -371,15 +373,62 @@ def _check_identity(source_root: str, out_dir: str) -> list[str]:
         )
     return errors
 
+def _check_alert_worker(out_dir):
+    """A dotted .py suffix is valid syntax but makes the worker import fail."""
+    path = os.path.join(out_dir, "bin", "mispfuse_push.py")
+    if not os.path.isfile(path):
+        return ["missing generated alert worker"]
+    with open(path, encoding="utf-8") as source:
+        tree = ast.parse(source.read())
+    imports = [alias.name for node in ast.walk(tree) if isinstance(node, ast.Import)
+               for alias in node.names]
+    if "mispfuse_push_logic" not in imports or not any(
+        isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+        and node.func.attr == "process_event" and isinstance(node.func.value, ast.Name)
+        and node.func.value.id == "mispfuse_push_logic" for node in ast.walk(tree)
+    ):
+        return ["generated alert worker does not call mispfuse_push_logic.process_event"]
+    return []
+
+
+def _install_read_handler(default_dir):
+    # A source default/restmap.conf replaces UCC's entire generated file.
+    # Extend it only after generation so both configuration endpoints survive.
+    path = os.path.join(default_dir, "restmap.conf")
+    parser = _load(path)
+    if not all(parser.has_section(name) for name in (
+            "admin:mispfuse_configuration", "admin_external:mispfuse_account",
+            "admin_external:mispfuse_settings")):
+        raise ValueError("Missing UCC configuration endpoints")
+    if not parser.has_section("script:mispfuse_read"):
+        with open(path, "a", encoding="utf-8", newline="\n") as conf:
+            conf.write("""
+[script:mispfuse_read]
+match = /mispfuse_read
+script = mispfuse_read_rh.py
+scripttype = persist
+handler = mispfuse_read_rh.ReadHandler
+python.version = python3
+python.required = 3.9, 3.13
+requireAuthentication = true
+capability = mispfuse_read
+passSession = true
+passSystemAuth = true
+passPayload = true
+output_modes = json
+""")
+
+
 def main(out_dir: str) -> int:
     default_dir = os.path.join(out_dir, "default")
+    _install_read_handler(default_dir)
     print(f"Verifying generated Python runtime declarations in {default_dir}")
 
     errors: list[str] = []
     runtime_targets = [
         (
             os.path.join(default_dir, "commands.conf"),
-            lambda section: section == "mispfusepush",
+            lambda section: section in REQUIRED_COMMANDS,
             "MISPFuse command",
         ),
         (
@@ -397,7 +446,18 @@ def main(out_dir: str) -> int:
         errors += _normalize_legacy_python_version(path, select, description)
     for path, select, description in runtime_targets:
         errors += _check(path, select, description)
+    command_path = os.path.join(default_dir, "commands.conf")
+    if os.path.exists(command_path):
+        command_config = _load(command_path)
+        for name in REQUIRED_COMMANDS:
+            if not command_config.has_section(name):
+                errors.append("missing required command: " + name)
+    restmap = configparser.ConfigParser(interpolation=None)
+    restmap.read(os.path.join(default_dir, "restmap.conf"))
+    if restmap.get("script:mispfuse_read", "capability", fallback="") != "mispfuse_read":
+        errors.append("missing capability-protected MISPFuse read handler")
     errors += _check_custom_account_handler(out_dir)
+    errors += _check_alert_worker(out_dir)
     source_root = os.path.dirname(os.path.abspath(__file__))
     errors += _check_no_compiled_python(out_dir)
     errors += _check_no_native_binaries(out_dir)
@@ -415,7 +475,7 @@ def main(out_dir: str) -> int:
         )
         return 1
 
-    print("Release checks passed: Python 3.7/3.9/3.13 compatibility, legacy "
+    print("Release checks passed: Python 3.7 syntax, 3.9/3.13 selectors, legacy "
           "python3 fallback, custom validator, identity, locked dependencies, "
           "no compiled Python, and no native binaries.")
     return 0

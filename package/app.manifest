@@ -5,7 +5,7 @@
         "id": {
             "group": null,
             "name": "mispfuse",
-            "version": "2.2.4"
+            "version": "2.3.0"
         },
         "author": [
             {
@@ -14,14 +14,14 @@
                 "company": null
             }
         ],
-        "releaseDate": "2026-08-14",
-        "description": "Push selected Splunk search results to MISP as events and attributes using server-validated mapping templates, multiple MISP connections, a custom search command, and a scheduled alert action.",
+        "releaseDate": "2026-12-25",
+        "description": "Investigate MISP indicators and events, enrich Splunk results and send reviewed intelligence back to MISP using server-validated mapping templates.",
         "classification": {
             "intendedAudience": "Security Analysts",
             "categories": [
                 "Security, Fraud & Compliance"
             ],
-            "developmentStatus": "Production/Stable"
+            "developmentStatus": "Beta"
         },
         "commonInformationModels": null,
         "license": {
@@ -35,7 +35,7 @@
             "uri": null
         },
         "releaseNotes": {
-            "name": "MISPFuse 2.2.4 release notes",
+            "name": "MISPFuse 2.3.0 release notes",
             "text": "README/RELEASE_NOTES.txt",
             "uri": null
         }

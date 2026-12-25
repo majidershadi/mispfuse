@@ -1,9 +1,9 @@
 # MISPFuse
 
-MISPFuse sends selected Splunk search results to MISP as events and attributes.
-It provides an SPL command for manual pushes and a custom alert action for
-scheduled searches. Field-to-attribute mappings are stored in templates, so the
-same search can be reused without hard-coding MISP types in SPL.
+Investigate MISP events and indicators in Splunk, enrich search results and
+send selected findings back to MISP. Version **2.3.0** adds live reads:
+start with a domain, IP address or hash, then follow the match to its event.
+No separate MISP add-on is required for these workflows.
 
 MISPFuse is an independent project. It is not affiliated with or endorsed by
 Splunk or the MISP Project.
@@ -17,15 +17,16 @@ Splunk or the MISP Project.
 - [Medium: Fetching MISP intelligence inside a Splunk investigation](https://medium.com/@majjid.khayatershadii/fetching-misp-intelligence-inside-a-splunk-investigation-3f6f0b7ee91a).
 - [Medium: I Built Two Splunk Apps. The Hardest Part Was Compatibility](https://medium.com/@majjid.khayatershadii/i-built-two-splunk-apps-the-hardest-part-was-compatibility-b95bc4ccf6ab).
 
-The SOC development preview brings the return trip into focus: fetching MISP
-attributes and events, enriching investigation results, and inspecting snapshot
-freshness. These workflows are **not included in the public 2.2.4 package or this
-released-source checkout**. The preview walkthrough explains the lab-tested work
-and outstanding release gates; keep existing integrations until replacement
-workflows have passed side-by-side checks.
+See the [2.3.0 setup, SPL examples and MISP42 migration guide](docs/INVESTIGATION_230.md).
+The older preview article describes development; this release includes live
+search and enrichment. Manual snapshots and reviewed contributions remain previews.
 
 ## What is included
 
+- **Investigate** and `mispfuseget` for filtered MISP attributes or whole events.
+- `mispfuseenrich` for exact IOC lookups, including per-value outcomes.
+- **Intelligence library** and **Contribute intelligence** for optional,
+  administrator-provisioned snapshot and review workflows (preview).
 - A Configuration page for MISP accounts, proxy settings, and logging.
 - Encrypted storage for MISP API keys.
 - A connection check before an account is created or changed.
@@ -45,37 +46,55 @@ This repository preserves seven stages of MISPFuse:
 - `v2.2.1`: Splunk 9.4 range-validation milestone;
 - `v2.2.2`: Splunk 9.3 range-validation milestone;
 - `v2.2.3`: Splunk 9.0 range-validation milestone;
-- `v2.2.4`: current release with SLIM-catalog Splunk 8.0+/Python 3.7 compatibility.
+- `v2.2.4`: SLIM catalog compatibility milestone;
+- `v2.3.0`: live investigation, enrichment and role-scoped reads.
 
 See [Engineering evolution](docs/EVOLUTION.md) and the
 [feature matrix](docs/FEATURE_MATRIX.md).
 
 ## Requirements
 
-| Component | Supported version |
+| Component | Declared version |
 |---|---|
 | Splunk Enterprise | 8.0.0 or later |
 | Splunk Python runtime | 3.7, 3.9, or 3.13 |
 | MISP | 2.5.x |
 | UCC framework, build only | 6.5.3 |
 
-Splunk Cloud deployment still requires cloud-tag AppInspect validation and
-Splunk Cloud vetting for this exact package.
+Live testing covered standalone Splunk Enterprise 10.4.1 on Linux and
+MISP 2.5.50. Online AppInspect passed with warnings. See the [validation
+record](RELEASE_AUDIT.md) for scope; this is not Splunk Cloud approval.
 
 ## Install and configure
 
-1. Install `mispfuse-2.2.4.tar.gz` from **Apps > Manage Apps > Install app from
+1. Download [mispfuse-2.3.0.tar.gz](https://github.com/majidershadi/mispfuse/releases/download/v2.3.0/mispfuse-2.3.0.tar.gz)
+   and install it from **Apps > Manage Apps > Install app from
    file**.
 2. Restart Splunk.
 3. Open **MISPFuse > Configuration**.
 4. Add a MISP instance with its base URL, API key, and TLS setting.
 5. Configure the proxy only when the MISP server is reached through one.
+6. For live reads, grant `mispfuse_read` and set `read_roles` for the
+   account in `local/mispfuse_access.conf`. The default policy denies access.
+   Use a separate read-only MISP key. See the [setup guide](docs/INVESTIGATION_230.md).
 
 The account is saved only after MISPFuse can authenticate, read the MISP server
 version, read the current API user, and fetch `attributes/describeTypes.json`.
 The connection check does not create an event.
 
-## Quick tests
+## Try a read-only search
+
+Replace `soc_read` with the configured account. This example retrieves
+published domains marked for IDS use and applies MISP's enabled warning lists.
+
+```spl
+| mispfuseget account=soc_read resource=attributes ioc_type=domain published=true to_ids=true last=7d
+```
+
+Check the final status record before treating zero matches as a negative
+result. A partial response is not a clean result.
+
+## Outbound tests
 
 These searches create real MISP events. Use a test MISP instance or a test
 organisation. The examples keep distribution at `0` and publishing disabled.
@@ -267,7 +286,7 @@ and rebuild the app.
 | `threat_level_id` | no | MISP threat level `1` through `4`. |
 | `analysis` | no | MISP analysis state `0` through `2`. |
 | `tags` | no | Comma-separated event tags. |
-| `to_ids` | no | Override the template's `to_ids` setting. |
+| `to_ids` | no | Explicit true or false overrides every field mapping. Omit for template defaults. |
 | `publish` | no | Publish the event after creation. |
 
 Any option left unset inherits from the selected template.
@@ -314,7 +333,7 @@ exact shipped runtime dependency versions. Build and test dependencies are
 kept apart because UCC 6.5.3 requires a newer `packaging` release than the
 Python 3.7-compatible runtime lock.
 
-The package is written to `mispfuse-2.2.4.tar.gz`.
+The package is written to `mispfuse-2.3.0.tar.gz`.
 
 ## Project layout
 

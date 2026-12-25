@@ -1,12 +1,12 @@
 # Build with Python 3.13; the release gate tests all supported runtimes.
 TA      := mispfuse
-VERSION := 2.2.4
+VERSION := 2.3.0
 OUT     := output/$(TA)
 PYTHON  ?= python3
 PYTHON37 ?= python3.7
 PYTHON39 ?= python3.9
 PYTHON313 ?= python3.13
-APPINSPECT_REPORT := $(TA)-$(VERSION)-appinspect-4.3.0.json
+APPINSPECT_REPORT := $(TA)-$(VERSION)-appinspect-4.4.1.json
 
 .PHONY: all build package test test-python37 test-python39 test-python313 appinspect release clean purge-bytecode
 
@@ -30,7 +30,7 @@ purge-bytecode:
 
 build:
 	$(MAKE) purge-bytecode
-	ucc-gen build --source package --ta-version $(VERSION)
+	ucc-gen build --source package --ta-version $(VERSION) --pip-version 25.2
 	$(PYTHON) post_build.py $(OUT)
 
 package: build

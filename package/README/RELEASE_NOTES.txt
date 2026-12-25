@@ -1,4 +1,27 @@
-MISPFuse 2.2.4
+MISPFuse 2.3.0 - MISP investigation and enrichment
+
+- Investigate MISP attributes or full events from Splunk with mispfuseget.
+  Filter by type, category, tag, event, UUID, publication and change time.
+- Enrich IP, domain, hostname or supported hash fields with mispfuseenrich.
+  Check mispfuse_lookup_status and mispfuse_match_count alongside source JSON.
+- IDS-only indicator queries enforce the MISP server's enabled warning lists.
+  A partial or failed search must not be interpreted as a negative result.
+- Grant mispfuse_read and an explicit account read_roles policy before use.
+  An authenticated read handler checks the caller for every request. Do not
+  grant analysts global password access. Use a scoped read-only MISP key.
+- Explicit to_ids=true or false overrides every field mapping for pushes
+  and alerts. Omit the option for the original per-field template behavior.
+  Review any saved alerts with an explicit value before upgrading.
+- Fixed the module import in the scheduled MISPFuse alert action.
+- Start with an empty access policy. Add explicit roles per MISP account.
+  Keep backup copies outside the Splunk apps directory so that only one
+  MISPFuse configuration handler is registered.
+- Manual collection, library and reviewed contribution are previews. Enable
+  only with dedicated, access-controlled KV collections and explicit roles.
+- Existing mispfusepush and alert action mappings remain available. No MISP42
+  searches, configuration, alerts or scheduled jobs are modified.
+
+Previous release: MISPFuse 2.2.4
 
 - Uses the full semantic-version constraint >=8.0.0, which intersects the
   Splunk Packaging Toolkit 1.2.8 Enterprise catalog at version 8.0.0.

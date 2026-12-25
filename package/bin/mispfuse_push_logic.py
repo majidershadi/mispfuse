@@ -15,7 +15,7 @@ class _HelperLogger(object):
         self._h.log_info(msg % a if a else msg)
 
     def warning(self, msg, *a):
-        self._h.log_warning(msg % a if a else msg)
+        self._h.log_warn(msg % a if a else msg)
 
     def error(self, msg, *a):
         self._h.log_error(msg % a if a else msg)

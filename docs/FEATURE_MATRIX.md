@@ -1,5 +1,22 @@
 # Feature matrix
 
+## 2.3.0
+
+The 2.2.4 push templates and alert interface remain available. An explicit
+`to_ids` now overrides every mapping. The new workflows are:
+
+| Command | Purpose | Availability |
+|---|---|---|
+| `mispfuseget` | Read attributes or events; filter and inspect source context | Live |
+| `mispfuseenrich` | Check exact field values and report individual outcomes | Live |
+| `mispfusecollect` | Refresh a manual snapshot | Preview |
+| `mispfuselibrary` | Read a snapshot and check its freshness | Preview |
+| `mispfusecontribute` | Preview and submit a reviewed MISP operation | Preview |
+
+See [setup and migration](INVESTIGATION_230.md) and [validation](../RELEASE_AUDIT.md).
+
+## Earlier releases
+
 | Capability | 1.5.0 legacy | 2.0.0 UCC milestone | 2.1.0 hardened | 2.2.0 compatibility milestone | 2.2.1 range milestone | 2.2.2 range milestone | 2.2.3 range milestone | 2.2.4 release |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
 | Visible Splunk app | No | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
@@ -24,7 +41,7 @@
 | AppInspect release gate | No | Basic target | 4.2.1 | 4.3.0 | 4.3.0 | 4.3.0 | 4.3.0 | 4.3.0 |
 | Legacy Python selector | Unspecified | `python3` | `python3` | `python3` | `python3.9` | `python3.9` | `python3` | `python3` |
 | Minimum intended runtime | Legacy Python 3 code, unreliable package portability | Splunk 10.2 / Python 3.13 | Splunk 10.2 / Python 3.13 | Splunk 10.0 / Python 3.9 or 3.13 | Splunk 9.4 / Python 3.9 or 3.13 | Splunk 9.3 / Python 3.9 or 3.13 | Splunk 9.0 / Python 3.7, 3.9, or 3.13 | Splunk 8.0 / Python 3.7, 3.9, or 3.13 |
-| Support status | Archived | Milestone | Historical milestone | Historical milestone | Historical milestone | Historical milestone | Historical milestone | Current release |
+| Support status | Archived | Milestone | Historical milestone | Historical milestone | Historical milestone | Historical milestone | Historical milestone | Previous release |
 
 ## Important compatibility correction
 

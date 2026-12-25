@@ -2,4 +2,4 @@
 # 3.7, 3.9, and 3.13 environments because UCC requires packaging>=25 while
 # the shipped Python 3.7-compatible dependency closure pins packaging==23.2.
 splunk-add-on-ucc-framework==6.5.3
-splunk-appinspect==4.3.0
+splunk-appinspect==4.4.1

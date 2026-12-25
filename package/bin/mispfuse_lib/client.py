@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import json
 import ssl
+import time
+import uuid
 from dataclasses import dataclass
 from typing import Any, Mapping
 from urllib.parse import urlsplit
@@ -19,9 +21,10 @@ DEFAULT_READ_TIMEOUT = 30.0
 class MispApiError(Exception):
     """MISP transport, HTTP, or response-format failure."""
 
-    def __init__(self, message: str, status: int | None = None):
+    def __init__(self, message: str, status: int | None = None, response_bytes: int = 0):
         super().__init__(message)
         self.status = status
+        self.response_bytes = response_bytes
 
 
 @dataclass(frozen=True)
@@ -29,6 +32,16 @@ class CreatedEvent:
     id: str
     uuid: str | None
     raw: Mapping[str, Any]
+
+
+@dataclass(frozen=True)
+class SearchPage:
+    items: list[dict[str, Any]]
+    response_bytes: int
+
+
+class ResponseLimitError(MispApiError):
+    """The response exceeded the caller's bounded read allowance."""
 
 
 class MispClient:
@@ -134,6 +147,96 @@ class MispClient:
         path: str,
         payload: Mapping[str, Any] | None = None,
     ) -> Any:
+        data, _ = self._request_data(method, path, payload)
+        return data
+
+    def append_event(self, event_uuid, attributes, objects=None):
+        target = str(uuid.UUID(str(event_uuid)))
+        result = self._request('POST', 'events/edit/' + target,
+                               {'Attribute': attributes, 'Object': objects or []})
+        if not isinstance(result, dict) or not isinstance(result.get('Event'), dict) or result['Event'].get('uuid') != target:
+            raise MispApiError('MISP did not confirm the event update.')
+        return result['Event']
+
+    def publish_event(self, event_uuid):
+        target = str(uuid.UUID(str(event_uuid)))
+        result = self._request('POST', 'events/publish/' + target, {})
+        if not isinstance(result, dict) or result.get('errors') or result.get('success') is False or not (result.get('success') is True or result.get('name') == 'Publish'):
+            raise MispApiError('MISP did not confirm publication.')
+        # An accepted background job is not proof of publication. Read back the
+        # event; an unconfirmed result is reconciled, never automatically replayed.
+        deadline = time.monotonic() + 6
+        for delay in (0, 0.25, 0.75, 1.5, 2):
+            if delay:
+                time.sleep(delay)
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                break
+            observed, _ = self._request_data('GET', 'events/view/' + target, timeout_seconds=remaining)
+            event = observed.get('Event') if isinstance(observed, dict) else None
+            if not isinstance(event, dict) or event.get('uuid') != target:
+                break
+            if event.get('published') in (True, 1, '1'):
+                return result
+            if event.get('published') not in (False, 0, '0'):
+                break
+        raise MispApiError('Publication accepted but not yet confirmed.')
+
+    def add_sighting(self, attribute_uuid, sighting_type=0, timestamp=None, source='MISPFuse'):
+        target = str(uuid.UUID(str(attribute_uuid)))
+        if type(sighting_type) is not int or sighting_type not in (0, 1, 2):
+            raise ValueError('Invalid sighting type.')
+        body = {'id': target, 'type': sighting_type, 'source': source}
+        if timestamp is not None:
+            if type(timestamp) is not int or timestamp < 0:
+                raise ValueError('Invalid sighting timestamp.')
+            body['timestamp'] = timestamp
+        result = self._request('POST', 'sightings/add/' + target, body)
+        if not isinstance(result, dict) or not result.get('Sighting'):
+            raise MispApiError('MISP did not confirm the sighting.')
+        return result
+
+    def search_page(
+        self, resource: str, payload: Mapping[str, Any],
+        max_bytes: int = MAX_RESPONSE_BYTES, timeout_seconds: float = 30.0,
+    ) -> SearchPage:
+        """Read-only search; never accept an arbitrary endpoint from a caller."""
+        if resource not in ('attributes', 'events'):
+            raise ValueError('Unsupported intelligence resource.')
+        body = dict(payload)
+        body.update(returnFormat='json', withAttachments=False)
+        data, size = self._request_data(
+            'POST', resource + '/restSearch', body,
+            max_bytes=max_bytes, timeout_seconds=timeout_seconds,
+        )
+        if not isinstance(data, dict) or 'response' not in data:
+            raise MispApiError('MISP returned an invalid search envelope.', response_bytes=size)
+        items = data['response']
+        if resource == 'attributes':
+            items = items.get('Attribute') if isinstance(items, dict) else None
+        if not isinstance(items, list) or not all(isinstance(x, dict) for x in items):
+            raise MispApiError('MISP returned an invalid search item list.', response_bytes=size)
+        if resource == 'events':
+            if not all(isinstance(x.get('Event'), dict) for x in items):
+                raise MispApiError('MISP returned an invalid event envelope.', response_bytes=size)
+            items = [x['Event'] for x in items]
+        return SearchPage(items=items, response_bytes=size)
+
+    def _request_data(
+        self, method: str, path: str, payload: Mapping[str, Any] | None = None,
+        max_bytes: int = MAX_RESPONSE_BYTES, timeout_seconds: float | None = None,
+    ) -> tuple[Any, int]:
+        if type(max_bytes) is not int or not 0 < max_bytes <= MAX_RESPONSE_BYTES:
+            raise ValueError('Invalid response byte limit.')
+        timeout = self._timeout
+        if timeout_seconds is not None:
+            if not 0 < timeout_seconds <= 300:
+                raise ValueError('Invalid search timeout.')
+            timeout = urllib3.Timeout(
+                total=timeout_seconds,
+                connect=min(DEFAULT_CONNECT_TIMEOUT, timeout_seconds),
+                read=min(DEFAULT_READ_TIMEOUT, timeout_seconds),
+            )
         url = '{}/{}'.format(self._url, path.lstrip('/'))
         body = None
         if payload is not None:
@@ -146,7 +249,7 @@ class MispClient:
             'Content-Type': 'application/json',
             # Limit response size before decoding JSON.
             'Accept-Encoding': 'identity',
-            'User-Agent': 'MISPFuse/2.2.4',
+            'User-Agent': 'MISPFuse/2.3.0',
         }
 
         response = None
@@ -156,13 +259,13 @@ class MispClient:
                 url,
                 body=body,
                 headers=headers,
-                timeout=self._timeout,
+                timeout=timeout,
                 retries=False,
                 redirect=False,
                 preload_content=False,
                 decode_content=False,
             )
-            raw = response.read(MAX_RESPONSE_BYTES + 1, decode_content=False)
+            raw = response.read(max_bytes + 1, decode_content=False)
         except HTTPError:
             raise
         finally:
@@ -173,17 +276,19 @@ class MispClient:
                 finally:
                     response.release_conn()
 
-        if len(raw) > MAX_RESPONSE_BYTES:
-            raise MispApiError('MISP response exceeded the 8 MiB safety limit.')
+        if len(raw) > max_bytes:
+            raise ResponseLimitError('MISP response exceeded the response byte limit.',
+                                     response_bytes=len(raw))
 
         data: Any = None
         if raw:
             try:
-                data = json.loads(raw.decode('utf-8'))
-            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                data = json.loads(raw.decode('utf-8'), parse_constant=_reject_json_constant)
+            except (UnicodeDecodeError, ValueError, RecursionError) as exc:
                 raise MispApiError(
                     'MISP returned a non-JSON response (HTTP {}).'.format(response.status),
                     status=int(response.status),
+                    response_bytes=len(raw),
                 ) from exc
 
         status = int(response.status)
@@ -192,8 +297,13 @@ class MispClient:
             raise MispApiError(
                 'HTTP {}: {}'.format(status, message),
                 status=status,
+                response_bytes=len(raw),
             )
-        return data
+        return data, len(raw)
+
+
+def _reject_json_constant(value):
+    raise ValueError('Non-finite JSON number.')
 
 
 def _normalize_describe_types(value: Any) -> dict[str, Any]:

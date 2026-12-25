@@ -2,7 +2,7 @@
     "meta": {
         "name": "mispfuse",
         "restRoot": "mispfuse",
-        "version": "2.2.4",
+        "version": "2.3.0",
         "displayName": "MISPFuse",
         "schemaVersion": "0.0.10",
         "checkForUpdates": true,
@@ -47,7 +47,7 @@
                             "type": "text",
                             "label": "Name",
                             "field": "name",
-                            "help": "A unique name for this MISP instance. Referenced by the alert action and the mispfusepush command via account=<name>.",
+                            "help": "Use this name in MISPFuse dashboards, alert actions and SPL commands. An administrator must also grant permissions for investigation and contribution.",
                             "required": true,
                             "validators": [
                                 {
@@ -124,7 +124,7 @@
             "label": "MISPFuse - Push to MISP",
             "description": "Push the triggering search results to a MISP instance as events/attributes using a MISPFuse template.",
             "iconFileName": "alerticon.png",
-            "customScript": "mispfuse_push_logic.py",
+            "customScript": "mispfuse_push_logic",
             "entity": [
                 {
                     "type": "singleSelectSplunkSearch",
@@ -330,7 +330,7 @@
                         ]
                     },
                     "defaultValue": "",
-                    "help": "Use the template default, or explicitly enable or disable to_ids.",
+                    "help": "Leave unset to use each mapping and its template default. An explicit choice overrides every mapped attribute.",
                     "required": false
                 },
                 {

@@ -1,0 +1,55 @@
+<form version="1.1" theme="light">
+  <label>Investigate intelligence</label>
+  <description>Search MISP without changing it. Start with an account and a value, or narrow a set of indicators for a detection. Use * to clear a filter.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="text" token="account"><label>MISP account</label></input>
+    <input type="dropdown" token="resource"><label>Find</label><choice value="attributes">Indicators</choice><choice value="events">Events and their context</choice><default>attributes</default></input>
+    <input type="text" token="value"><label>Indicator value (* means any)</label><default>*</default></input>
+    <input type="text" token="kind"><label>Types (domain,ip-dst)</label><default>*</default></input>
+    <input type="text" token="eventid"><label>Event ID or UUID (* means any)</label><default>*</default></input>
+    <input type="text" token="last"><label>Published within (7d or *)</label><default>7d</default></input>
+    <input type="text" token="timestamp"><label>Changed within (24h or *)</label><default>*</default></input>
+    <input type="text" token="tags"><label>Tags (tlp:amber,tlp:green)</label><default>*</default></input>
+    <input type="text" token="category"><label>Category (Network activity)</label><default>*</default></input>
+    <input type="dropdown" token="published">
+      <label>Event publication</label>
+      <choice value="*">Either</choice><choice value="true">Published</choice><choice value="false">Unpublished (clear Published within)</choice>
+      <default>*</default>
+      <change><condition value="false"><set token="form.last">*</set></condition></change>
+    </input>
+    <input type="dropdown" token="to_ids">
+      <label>Indicator use</label>
+      <choice value="*">All indicators</choice><choice value="true">IDS only (exclude warning hits)</choice><choice value="false">Context only</choice>
+      <default>*</default>
+    </input>
+    <input type="dropdown" token="warninglist">
+      <label>MISP warning lists</label>
+      <choice value="*">Automatic for IDS only</choice><choice value="true">Always exclude hits</choice>
+      <default>*</default>
+    </input>
+  </fieldset>
+  <search id="intelligence">
+    <query>| mispfuseget account=$account|s$ resource=$resource|s$ value=$value|s$ ioc_type=$kind|s$ eventid=$eventid|s$ last=$last|s$ timestamp=$timestamp|s$ tags=$tags|s$ category=$category|s$ published=$published|s$ to_ids=$to_ids|s$ warninglist=$warninglist|s$ maxrecords=1000</query>
+    <progress><unset token="selected_uuid"/></progress>
+    <earliest>-24h</earliest><latest>now</latest>
+  </search>
+  <row><panel><title>Completion — partial is not a negative result</title><table>
+    <search base="intelligence"><query>| where mispfuse_record_type="status" | table mispfuse_status mispfuse_reason mispfuse_count mispfuse_pages mispfuse_response_bytes | rename mispfuse_status AS Status mispfuse_reason AS Reason mispfuse_count AS Results mispfuse_pages AS Pages mispfuse_response_bytes AS "Response bytes"</query></search>
+    <option name="drilldown">none</option>
+  </table></panel></row>
+  <row><panel><title>Results and source context</title><table>
+    <search base="intelligence"><query>| where mispfuse_record_type="data" | table mispfuse_type mispfuse_value mispfuse_to_ids mispfuse_tags mispfuse_event_info mispfuse_published mispfuse_uuid | rename mispfuse_type AS Type mispfuse_value AS Indicator mispfuse_to_ids AS IDS mispfuse_tags AS Tags mispfuse_event_info AS Event mispfuse_published AS Published mispfuse_uuid AS UUID</query></search>
+    <option name="count">20</option><option name="drilldown">row</option>
+    <drilldown><set token="selected_uuid">$row.UUID$</set></drilldown>
+  </table></panel></row>
+  <row depends="$selected_uuid$"><panel><title>Selected record — original MISP context</title><table>
+    <search base="intelligence"><query>| where mispfuse_record_type="data" AND mispfuse_uuid=$selected_uuid|s$ | table mispfuse_context | rename mispfuse_context AS "MISP context"</query></search>
+    <option name="drilldown">none</option>
+  </table></panel></row>
+  <row><panel><html><h2>From investigation to detection</h2>
+    <p>For detection candidates, choose <b>Indicators</b>, <b>Published</b> and <b>IDS only</b>. Only warning lists enabled in MISP can exclude hits. For full event context, reset Indicator use and MISP warning lists to their defaults.</p>
+    <p>A zero count is meaningful only when the status is <b>complete</b>. Select a result to inspect its original MISP fields.</p>
+    <p>Run <code>... | mispfuseenrich account=production field=dest_ip ioc_type=ip-dst</code> in Search. The original row and each lookup remain grouped in JSON fields. Keep the terminal status row when reviewing the run; exclude it from detection data only after checking completion.</p>
+    <p>Access denied? An administrator must grant your role the read capability and allow it for this account. Account names do not grant access.</p>
+  </html></panel></row>
+</form>

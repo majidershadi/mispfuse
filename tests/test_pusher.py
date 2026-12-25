@@ -29,6 +29,20 @@ class FakeClient:
 
 
 class PusherTest(unittest.TestCase):
+    def test_explicit_ids_overrides_each_mapping_then_falls_back_to_template(self):
+        template = SimpleNamespace(
+            grouping="single_event", event_info="IOCs", distribution=0,
+            threat_level_id=4, analysis=0, publish=False, tags=[],
+            default_to_ids=False, strict=True,
+            mappings=[SimpleNamespace(field=name, type="domain", category="Network activity",
+                                      to_ids=flag, disable_correlation=False, comment_field=None)
+                      for name, flag in (("a", True), ("b", False), ("c", None))])
+        for flag, expected in ((None, [True, False, False]), (False, [False] * 3), (True, [True] * 3)):
+            with self.subTest(flag=flag):
+                event = pusher.build_event([dict(a="a.test", b="b.test", c="c.test")],
+                                           template, FakeClient(), pusher.Options(to_ids=flag), FakeLogger())
+                self.assertEqual([a["to_ids"] for a in event["Attribute"]], expected)
+
     def test_builds_standard_misp_event_json(self):
         template = SimpleNamespace(
             grouping="single_event",

@@ -1,10 +1,17 @@
 MISPFuse privacy statement
 
 MISPFuse sends no telemetry, analytics, diagnostics, advertising data, or
-configuration data to the publisher. It sends only the Splunk result fields
-selected by the active mapping template to the MISP server configured by the
-administrator. MISP API keys and proxy passwords use Splunk's encrypted
-credential storage.
+configuration data to the publisher. When you investigate or enrich, the
+selected MISP server receives your filters and lookup values, not the full
+source rows. The enrichment output in Splunk retains source rows and matches.
+Push sends template-selected fields. Contribution submission sends reviewed
+event, attribute or sighting data to the selected MISP server.
+
+Search results can contain sensitive MISP context. Manual collection stores
+snapshots in the configured Splunk KV Store; submitted contributions use a KV
+operation journal. Restrict access to search jobs and collections. Administrators
+must manage retention; snapshot expiry is not automatic removal. MISP API keys
+and proxy passwords use Splunk's encrypted credential storage.
 
 Splunk may check Splunkbase for app updates because the app enables Splunk's
 standard update check. MISPFuse does not implement a separate update or

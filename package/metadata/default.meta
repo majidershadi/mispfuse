@@ -1,0 +1,16 @@
+[]
+owner = admin
+access = read : [ * ], write : [ admin, sc_admin ]
+export = system
+
+[commands/mispfuseget]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = system
+
+[commands/mispfuseenrich]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = system
+
+[mispfuse_access]
+access = read : [ * ], write : [ admin, sc_admin ]
+export = none

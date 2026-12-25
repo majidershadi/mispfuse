@@ -1,0 +1,21 @@
+<form version="1.1" theme="light">
+  <label>Contribute intelligence</label>
+  <description>Preview first. Submission requires the unchanged preview fingerprint and operation ID. Publication is separate and can notify MISP users.</description>
+  <fieldset submitButton="true" autoRun="false">
+    <input type="text" token="account"><label>MISP account</label></input>
+    <input type="dropdown" token="mode"><label>Step</label><choice value="preview">1. Preview — no MISP writes</choice><choice value="submit">2. Submit reviewed operation</choice><default>preview</default></input>
+    <input type="dropdown" token="action"><label>Action</label><choice value="create">Create an event</choice><choice value="append">Add an indicator to an event</choice><choice value="sighting">Record a sighting</choice><choice value="publish">Publish an event</choice><default>create</default></input>
+    <input type="text" token="title"><label>New event title</label><default>Intelligence from Splunk</default></input>
+    <input type="dropdown" token="kind"><label>Indicator type</label><choice value="domain">Domain</choice><choice value="ip-dst">Destination IP</choice><choice value="ip-src">Source IP</choice><choice value="sha256">SHA-256</choice><default>domain</default></input>
+    <input type="text" token="value"><label>Indicator value (unused for sighting/publication)</label><default>-</default></input>
+    <input type="text" token="target"><label>Target event UUID or sighting attribute UUID; - for new event</label><default>-</default></input>
+    <input type="dropdown" token="sighting"><label>Sighting feedback</label><choice value="0">Observed</choice><choice value="1">False positive</choice><choice value="2">Expiration</choice><default>0</default></input>
+    <input type="text" token="confirmation"><label>Preview fingerprint — paste before submitting</label><default>-</default></input>
+    <input type="text" token="operation"><label>Preview operation ID — reuse this ID, never retry with a new one</label><default>-</default></input>
+  </fieldset>
+  <row><panel><title>Review or delivery result</title><table><search>
+    <query>| mispfusecontribute account=$account|s$ mode=$mode|s$ action=$action|s$ title=$title|s$ ioc_type=$kind|s$ value=$value|s$ target=$target|s$ sightingtype=$sighting|s$ confirmation=$confirmation|s$ operationid=$operation|s$</query>
+    <earliest>-24h</earliest><latest>now</latest>
+  </search><option name="drilldown">none</option></table></panel></row>
+  <row><panel><html><p>New events on this page are restricted to your organization and are not published automatically. A contribution role and an available operation journal are required to submit. A delivery-unknown result means MISP might have accepted the operation: investigate it before any retry.</p><p>This page supports one indicator per operation. Bulk mapping, object editing and sharing-group selection are not yet available here.</p></html></panel></row>
+</form>

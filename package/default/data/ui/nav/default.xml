@@ -1,5 +1,8 @@
 <nav search_view="search" color="#65A637">
   <view name="mispfuse_overview" default="true" />
+  <view name="mispfuse_investigate" label="Investigate" />
+  <view name="mispfuse_library" label="Intelligence Library" />
+  <view name="mispfuse_contribute" label="Contribute" />
   <view name="configuration" label="Configuration" />
   <view name="search" />
 </nav>

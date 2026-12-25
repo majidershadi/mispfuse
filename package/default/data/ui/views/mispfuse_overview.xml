@@ -1,11 +1,12 @@
 <dashboard version="1.1" theme="light">
   <label>MISPFuse Overview</label>
-  <description>Push Splunk results to MISP. Configure instances, then use the alert action or the mispfusepush command.</description>
+  <description>Investigate MISP intelligence, enrich Splunk results, review contributions and monitor snapshot freshness. New SOC workflows are under validation; existing push workflows remain available.</description>
   <row>
     <panel>
       <html>
         <div style="padding:12px 16px">
           <h2>Getting started</h2>
+          <p><a href="mispfuse_investigate">Investigate</a> indicators, browse the <a href="mispfuse_library">Intelligence Library</a>, or <a href="mispfuse_contribute">preview a contribution</a>. New workflows require explicit administrator-granted capabilities and account roles.</p>
           <ol>
             <li>Open <b>Configuration</b> and add one or more MISP instances (URL + API key).</li>
             <li>Push interactively: <code>... | mispfusepush account=&lt;name&gt; template=network_ioc</code></li>

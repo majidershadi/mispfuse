@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.3.0 — MISP investigation and IOC enrichment
+
+- Added bounded event and indicator searches and exact IOC enrichment. Filter
+  on publication, change time, multiple types, tags, category and IDS intent.
+- Added the Investigate dashboard, source and event identifiers, structured
+  tags and per-lookup outcomes, plus separate completion/limit information.
+- Enforce warning lists on IDS-only attribute searches and distinguish empty
+  filtered pages from end of results. Reject contradictory or invalid filters.
+- New commands check capabilities and per-account roles. Manual snapshots,
+  freshness and journaled contribution remain preview workflows.
+- Analyst reads now use a restricted server-side handler, so live fetch,
+  enrichment and type checks do not require global password-list access.
+- Explicit `to_ids=true` or `to_ids=false` overrides every mapping for the
+  push command and alert. Omit the option for per-field and template defaults.
+- Fixed the scheduled alert's generated import and warning logger. Included
+  the Splunk Cloud administrator role on command and policy administration ACLs.
+- Registered the empty access policy on new installs. It grants no permissions.
+- Added a read-only saved-search inventory tool to help plan MISP42 migrations.
+- Existing outbound templates and alert actions remain available. See
+  [investigation and migration](docs/INVESTIGATION_230.md) before deployment.
+
 ## 2.2.4 — SLIM catalog compatibility correction
 
 ### Changed
